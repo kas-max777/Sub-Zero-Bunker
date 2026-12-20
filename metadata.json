@@ -1,0 +1,6 @@
+{
+  "name": "Sub-Zero Bunker",
+  "description": "Unterirdisches Survival- und Rätselspiel mit 220 Levels, dynamischen Gefahren, Notsituationen und atmosphärischem Sound.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

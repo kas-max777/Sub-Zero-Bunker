@@ -1,0 +1,37 @@
+{
+  "id": "/",
+  "name": "Sub-Zero Bunker: Survival Protocol",
+  "short_name": "Bunker",
+  "description": "Unterirdisches Survival- und Rätselspiel mit 220 Levels, dynamischen Gefahren, Notsituationen und atmosphärischem Sound.",
+  "lang": "de",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#0c1018",
+  "theme_color": "#0c1018",
+  "categories": ["games", "action", "adventure"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

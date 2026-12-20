@@ -1,0 +1,19 @@
+{
+  "id": "subzero-bunker-v3",
+  "name": "Sub-Zero Bunker: Survival Protocol",
+  "short_name": "Bunker Survival",
+  "description": "Unterirdisches Bunker-Survival- und Raetselspiel",
+  "start_url": "./index.html?v=3",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json?v=3">
+<link rel="icon" type="image/png" href="icon-512.png?v=3">
+<title>SUB-ZERO BUNKER v3</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html, body {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: #0d1117;
+    color: #e2e8f0;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #game-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* MAIN START & PAUSE MENU */
+  #main-menu {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, #162032 0%, #090d14 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+    text-align: center;
+  }
+  .menu-card {
+    background: rgba(17, 24, 36, 0.96);
+    border: 1px solid #38bdf8;
+    border-radius: 14px;
+    padding: 22px 24px;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.85);
+  }
+  .menu-badge {
+    display: inline-block;
+    background: rgba(56, 189, 248, 0.18);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-bottom: 8px;
+  }
+  .menu-card h1 {
+    font-size: 23px;
+    letter-spacing: 1px;
+    color: #f8fafc;
+    margin-bottom: 8px;
+  }
+  .menu-card p {
+    font-size: 13px;
+    color: #cbd5e1;
+    line-height: 1.45;
+    margin-bottom: 16px;
+  }
+  .menu-btn {
+    width: 100%;
+    padding: 13px 16px;
+    margin-bottom: 9px;
+    border-radius: 8px;
+    border: 1px solid #38bdf8;
+    background: #0284c7;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .menu-btn:active { transform: scale(0.97); }
+  .menu-btn.secondary {
+    background: #1e293b;
+    border-color: #475569;
+    color: #e2e8f0;
+  }
+  .menu-btn.danger {
+    background: rgba(127, 29, 29, 0.55);
+    border-color: #991b1b;
+    color: #fca5a5;
+    font-size: 13px;
+    padding: 10px;
+    margin-bottom: 0;
+  }
+
+  /* HUD (Top Safe Padding for Pixel 9 Status Bar & Camera Cutout) */
+  #hud {
+    position: absolute;
+    top: max(14px, env(safe-area-inset-top));
+    left: max(16px, env(safe-area-inset-left));
+    right: max(16px, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    gap: 6px;
+    flex-wrap: wrap;
+    z-index: 20;
+  }
+  .hud-panel {
+    background: rgba(15, 21, 30, 0.9);
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+    pointer-events: auto;
+  }
+  .stat { display: flex; align-items: center; gap: 4px; font-weight: 700; }
+  .bar-wrap { width: 48px; height: 8px; background: #1e293b; border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; transition: width 0.2s; }
+  #o2-bar { background: #38bdf8; }
+  #bat-bar { background: #facc15; }
+  .hud-icon-btn {
+    background: #0284c7;
+    border: 1px solid #38bdf8;
+    color: #ffffff;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* LOCATION BANNER */
+  #sector-banner {
+    position: absolute;
+    top: calc(max(14px, env(safe-area-inset-top)) + 44px);
+    left: max(16px, env(safe-area-inset-left));
+    background: rgba(15, 23, 42, 0.85);
+    border-left: 3px solid #38bdf8;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: #bae6fd;
+    border-radius: 0 6px 6px 0;
+    pointer-events: none;
+    z-index: 15;
+  }
+
+  #msg-box {
+    position: absolute;
+    top: calc(max(14px, env(safe-area-inset-top)) + 74px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid #38bdf8;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #f8fafc;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s;
+    z-index: 25;
+    width: max-content;
+    max-width: 86vw;
+  }
+
+  /* TOUCH CONTROLS: High enough above Android bottom bar & wide enough from rounded corners */
+  #touch-controls {
+    position: absolute;
+    bottom: calc(max(44px, env(safe-area-inset-bottom)) + 16px);
+    left: calc(max(22px, env(safe-area-inset-left)) + 8px);
+    right: calc(max(22px, env(safe-area-inset-right)) + 8px);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 30;
+  }
+  .control-group {
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+    align-items: center;
+  }
+  .btn {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: rgba(30, 41, 59, 0.85);
+    border: 2px solid #94a3b8;
+    color: #f8fafc;
+    font-size: 20px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.65);
+  }
+  .btn:active, .btn.active {
+    background: rgba(56, 189, 248, 0.5);
+    border-color: #38bdf8;
+    transform: scale(0.92);
+  }
+  .btn-small {
+    width: 46px;
+    height: 46px;
+    font-size: 16px;
+  }
+  @media (orientation: landscape) {
+    #touch-controls {
+      bottom: calc(max(24px, env(safe-area-inset-bottom)) + 10px);
+      left: calc(max(36px, env(safe-area-inset-left)) + 12px);
+      right: calc(max(36px, env(safe-area-inset-right)) + 12px);
+    }
+  }
+
+  /* MODALS */
+  .modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(6, 10, 16, 0.9);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 80;
+    padding: 16px;
+  }
+  .modal-content {
+    background: #111827;
+    border: 1px solid #38bdf8;
+    border-radius: 12px;
+    padding: 18px;
+    max-width: 420px;
+    width: 100%;
+    max-height: 85%;
+    overflow-y: auto;
+  }
+  .modal h2 { font-size: 17px; margin-bottom: 8px; color: #f8fafc; border-bottom: 1px solid #1e293b; padding-bottom: 8px; }
+  .modal p { font-size: 13px; color: #cbd5e1; margin-bottom: 12px; line-height: 1.4; }
+  .upgrade-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1e293b;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border: 1px solid #334155;
+    gap: 8px;
+  }
+  .action-btn {
+    background: #0284c7;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .action-btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+  .close-btn { background: #475569; margin-top: 6px; width: 100%; padding: 10px; }
+  .keypad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .key-btn { background: #1e293b; border: 1px solid #475569; color: #f8fafc; padding: 12px; font-size: 18px; font-weight: bold; border-radius: 6px; }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- MAIN MENU OVERLAY -->
+  <div id="main-menu">
+    <div class="menu-card">
+      <div class="menu-badge">VERSION 3.0 // PIXEL EDITION</div>
+      <h1>SUB-ZERO BUNKER</h1>
+      <p>Erkunde 4 unterirdische Sektoren, löse Rätsel und baue deine Überlebensbasis aus. Dein Spielstand wird automatisch gespeichert.</p>
+      <button class="menu-btn" id="start-game-btn">▶ Spiel starten / Fortsetzen</button>
+      <button class="menu-btn secondary" id="fullscreen-btn">⛶ Vollbild umschalten</button>
+      <button class="menu-btn secondary" id="menu-audio-btn">🔊 Musik & Sound: AN</button>
+      <button class="menu-btn danger" id="reset-save-btn">🗑️ Spielstand zurücksetzen</button>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-panel">
+      <div class="stat">O₂ <div class="bar-wrap"><div id="o2-bar" class="bar-fill" style="width:100%"></div></div></div>
+      <div class="stat">🔋 <div class="bar-wrap"><div id="bat-bar" class="bar-fill" style="width:100%"></div></div></div>
+    </div>
+    <div class="hud-panel">
+      <div class="stat">⚙️ <span id="res-scrap">0</span></div>
+      <div class="stat">🥫 <span id="res-food">0</span></div>
+      <div class="stat">🔌 <span id="res-fuse">0</span></div>
+      <button id="pause-btn" class="hud-icon-btn">☰ Menü</button>
+    </div>
+  </div>
+
+  <div id="sector-banner">SEKTOR 01: WOHN-BUNKER</div>
+  <div id="msg-box"></div>
+
+  <!-- TOUCH CONTROLS -->
+  <div id="touch-controls">
+    <div class="control-group">
+      <div class="btn" id="btn-left">◀</div>
+      <div class="btn" id="btn-right">▶</div>
+    </div>
+    <div class="control-group">
+      <div class="btn btn-small" id="btn-light">🔦</div>
+      <div class="btn btn-small" id="btn-act">✋</div>
+      <div class="btn" id="btn-jump">▲</div>
+    </div>
+  </div>
+
+  <!-- BUNKER TERMINAL MODAL -->
+  <div id="base-modal" class="modal">
+    <div class="modal-content">
+      <h2>🛠️ Bunker-Kontrollterminal (Sektor 01)</h2>
+      <p>Verwende Ressourcen aus den Tunneln, um deine Ausrüstung dauerhaft aufzurüsten.</p>
+      <div class="upgrade-item">
+        <div>
+          <strong>O₂-Filter-System (Lvl <span id="lvl-o2">1</span>)</strong><br>
+          <small style="color:#94a3b8;">Reduziert Sauerstoffverbrauch</small>
+        </div>
+        <button class="action-btn" id="upg-o2">3 ⚙️ / 1 🥫</button>
+      </div>
+      <div class="upgrade-item">
+        <div>
+          <strong>Hochleistungs-Akku (Lvl <span id="lvl-bat">1</span>)</strong><br>
+          <small style="color:#94a3b8;">Verlängert Taschenlampen-Laufzeit</small>
+        </div>
+        <button class="action-btn" id="upg-bat">3 ⚙️ / 1 🔌</button>
+      </div>
+      <div class="upgrade-item">
+        <div>
+          <strong>Vorräte auffüllen</strong><br>
+          <small style="color:#94a3b8;">Füllt O₂ & Batterie auf 100%</small>
+        </div>
+        <button class="action-btn" id="refill-btn">1 🥫</button>
+      </div>
+      <button class="action-btn close-btn" onclick="closeModals()">Schliessen</button>
+    </div>
+  </div>
+
+  <!-- PUZZLE MODAL -->
+  <div id="puzzle-modal" class="modal">
+    <div class="modal-content">
+      <h2 id="puzzle-title">🚇 Verriegeltes Schott</h2>
+      <p id="puzzle-desc">Gib den 3-stelligen Sicherheitscode ein.</p>
+      <div id="code-display" style="background:#090d12; padding:10px; text-align:center; font-size:22px; letter-spacing:8px; border-radius:6px; border:1px solid #334155;">---</div>
+      <div class="keypad-grid" id="keypad"></div>
+      <button class="action-btn close-btn" onclick="closeModals()">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Unregister old service workers & register v3
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js?v=3').catch(() => {});
+  });
+}
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  const w = document.documentElement.clientWidth || window.innerWidth;
+  const h = document.documentElement.clientHeight || window.innerHeight;
+  canvas.width = w;
+  canvas.height = h;
+  document.body.style.height = h + 'px';
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 150));
+resize();
+
+// --- AUDIO ENGINE ---
+let audioCtx = null;
+let masterGain = null;
+let audioEnabled = true;
+let musicInterval = null;
+
+function initAudio() {
+  if (!audioEnabled) return;
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.32;
+    masterGain.connect(audioCtx.destination);
+
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const droneGain = audioCtx.createGain();
+
+    osc1.type = 'sawtooth';
+    osc2.type = 'triangle';
+    osc1.frequency.value = 55;
+    osc2.frequency.value = 82.41;
+    filter.type = 'lowpass';
+    filter.frequency.value = 280;
+    droneGain.gain.value = 0.24;
+
+    osc1.connect(filter);
+    osc2.connect(filter);
+    filter.connect(droneGain);
+    droneGain.connect(masterGain);
+    osc1.start();
+    osc2.start();
+
+    const notes = [110, 130.81, 164.81, 146.83, 110, 98.00, 130.81, 164.81];
+    let step = 0;
+    musicInterval = setInterval(() => {
+      if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
+      const nOsc = audioCtx.createOscillator();
+      const nGain = audioCtx.createGain();
+      nOsc.type = 'sine';
+      nOsc.frequency.value = notes[step % notes.length];
+      nGain.gain.setValueAtTime(0.16, audioCtx.currentTime);
+      nGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.3);
+      nOsc.connect(nGain);
+      nGain.connect(masterGain);
+      nOsc.start();
+      nOsc.stop(audioCtx.currentTime + 1.35);
+      step++;
+    }, 1100);
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function playBeep(freq, duration, type = 'sine') {
+  if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+// --- WORLD & 4 LOCATIONS ---
+const WORLD_WIDTH = 4800;
+
+const defaultState = {
+  o2: 100,
+  battery: 100,
+  scrap: 2,
+  food: 2,
+  fuse: 0,
+  o2Level: 1,
+  batLevel: 1,
+  flashlight: true,
+  generatorFixed: false,
+  metroUnlocked: false,
+  pumpFixed: false,
+  reactorUnlocked: false,
+  collectedLoot: [],
+  playerX: 120,
+  playerY: 300
+};
+
+let state = JSON.parse(JSON.stringify(defaultState));
+let activePuzzle = null;
+let codeInput = '';
+let gamePaused = true;
+
+function loadGame() {
+  try {
+    const saved = localStorage.getItem('subzero_bunker_save_v3');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      state = { ...JSON.parse(JSON.stringify(defaultState)), ...parsed };
+    }
+  } catch (e) {}
+}
+
+function saveGame() {
+  try {
+    state.playerX = player.x;
+    state.playerY = player.y;
+    localStorage.setItem('subzero_bunker_save_v3', JSON.stringify(state));
+  } catch (e) {}
+}
+
+loadGame();
+
+const player = {
+  x: state.playerX,
+  y: state.playerY,
+  w: 26,
+  h: 52,
+  vx: 0,
+  vy: 0,
+  speed: 3.6,
+  jumpPower: -10.8,
+  grounded: false,
+  facing: 1
+};
+
+const platforms = [
+  { x: 0, y: 420, w: WORLD_WIDTH, h: 140, type: 'concrete' },
+  { x: 0, y: 0, w: WORLD_WIDTH, h: 60, type: 'concrete' },
+  { x: 0, y: 0, w: 40, h: 560, type: 'concrete' },
+  { x: WORLD_WIDTH - 40, y: 0, w: 40, h: 560, type: 'concrete' },
+  { x: 260, y: 330, w: 160, h: 18, type: 'metal' },
+  { x: 480, y: 250, w: 180, h: 18, type: 'metal' },
+  { x: 740, y: 320, w: 150, h: 18, type: 'metal' },
+  { x: 1180, y: 60, w: 35, h: 240, type: 'concrete' },
+  { x: 1350, y: 340, w: 220, h: 20, type: 'metro' },
+  { x: 1640, y: 260, w: 200, h: 20, type: 'metro' },
+  { x: 1920, y: 330, w: 240, h: 20, type: 'metro' },
+  { x: 2220, y: 240, w: 170, h: 20, type: 'metro' },
+  { x: 2560, y: 330, w: 180, h: 18, type: 'metal' },
+  { x: 2820, y: 250, w: 200, h: 18, type: 'metal' },
+  { x: 3100, y: 320, w: 190, h: 18, type: 'metal' },
+  { x: 3360, y: 230, w: 180, h: 18, type: 'metal' },
+  { x: 3650, y: 60, w: 35, h: 240, type: 'concrete' },
+  { x: 3820, y: 330, w: 210, h: 18, type: 'lab' },
+  { x: 4100, y: 240, w: 220, h: 18, type: 'lab' },
+  { x: 4400, y: 320, w: 240, h: 18, type: 'lab' }
+];
+
+const interactables = [
+  { id: 'terminal', x: 110, y: 365, w: 42, h: 55, label: 'Bunker-Terminal [✋]' },
+  { id: 'generator', x: 540, y: 205, w: 44, h: 45, label: 'Notstrom-Generator (1 🔌) [✋]' },
+  { id: 'metro_door', x: 1180, y: 300, w: 35, h: 120, label: 'Metro-Schott (Code: 472) [✋]' },
+  { id: 'water_pump', x: 2890, y: 205, w: 46, h: 45, label: 'Haupt-Wasserpumpe (1 🔌) [✋]' },
+  { id: 'reactor_door', x: 3650, y: 300, w: 35, h: 120, label: 'Labor-Tresor (Code: 853) [✋]' },
+  { id: 'reactor_core', x: 4500, y: 260, w: 50, h: 60, label: 'Geothermie-Reaktor aktivieren [✋]' }
+];
+
+const lootItems = [
+  { id: 'l1', x: 320, y: 300, type: 'scrap' },
+  { id: 'l2', x: 560, y: 390, type: 'food' },
+  { id: 'l3', x: 800, y: 290, type: 'fuse' },
+  { id: 'l4', x: 1020, y: 390, type: 'scrap' },
+  { id: 'l5', x: 1440, y: 310, type: 'scrap' },
+  { id: 'l6', x: 1720, y: 230, type: 'food' },
+  { id: 'l7', x: 2020, y: 300, type: 'scrap' },
+  { id: 'l8', x: 2290, y: 210, type: 'fuse' },
+  { id: 'l9', x: 2630, y: 300, type: 'food' },
+  { id: 'l10', x: 3180, y: 290, type: 'scrap' },
+  { id: 'l11', x: 3430, y: 200, type: 'fuse' },
+  { id: 'l12', x: 3540, y: 390, type: 'scrap' },
+  { id: 'l13', x: 3900, y: 300, type: 'food' },
+  { id: 'l14', x: 4190, y: 210, type: 'scrap' },
+  { id: 'l15', x: 4460, y: 290, type: 'food' }
+];
+
+// --- MENU & FULLSCREEN CONTROLS ---
+document.getElementById('start-game-btn').addEventListener('click', () => {
+  initAudio();
+  playBeep(440, 0.15);
+  document.getElementById('main-menu').style.display = 'none';
+  gamePaused = false;
+  resize();
+  showMessage('Spiel gestartet! Nutze die Tasten unten zur Steuerung.');
+});
+
+document.getElementById('pause-btn').addEventListener('click', () => {
+  saveGame();
+  gamePaused = true;
+  document.getElementById('main-menu').style.display = 'flex';
+});
+
+document.getElementById('fullscreen-btn').addEventListener('click', () => {
+  const docEl = document.documentElement;
+  if (!document.fullscreenElement) {
+    if (docEl.requestFullscreen) docEl.requestFullscreen().catch(() => {});
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }
+  setTimeout(resize, 150);
+});
+
+document.getElementById('menu-audio-btn').addEventListener('click', (e) => {
+  audioEnabled = !audioEnabled;
+  e.target.textContent = audioEnabled ? '🔊 Musik & Sound: AN' : '🔇 Musik & Sound: AUS';
+  if (audioEnabled) initAudio();
+  else if (audioCtx) audioCtx.suspend();
+});
+
+document.getElementById('reset-save-btn').addEventListener('click', () => {
+  localStorage.removeItem('subzero_bunker_save_v3');
+  state = JSON.parse(JSON.stringify(defaultState));
+  player.x = state.playerX;
+  player.y = state.playerY;
+  saveGame();
+  showMessage('Spielstand wurde auf Anfang zurückgesetzt.');
+});
+
+// --- INPUT HANDLING ---
+const keys = { left: false, right: false };
+
+function bindTouch(id, downFn, upFn) {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    initAudio();
+    el.classList.add('active');
+    downFn();
+  }, { passive: false });
+  el.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    el.classList.remove('active');
+    if (upFn) upFn();
+  }, { passive: false });
+  el.addEventListener('mousedown', () => {
+    initAudio();
+    el.classList.add('active');
+    downFn();
+  });
+  el.addEventListener('mouseup', () => {
+    el.classList.remove('active');
+    if (upFn) upFn();
+  });
+}
+
+bindTouch('btn-left', () => { keys.left = true; player.facing = -1; }, () => { keys.left = false; });
+bindTouch('btn-right', () => { keys.right = true; player.facing = 1; }, () => { keys.right = false; });
+bindTouch('btn-jump', () => {
+  if (player.grounded && !gamePaused) {
+    player.vy = player.jumpPower;
+    player.grounded = false;
+    playBeep(180, 0.12);
+  }
+});
+bindTouch('btn-light', () => {
+  if (gamePaused) return;
+  state.flashlight = !state.flashlight;
+  playBeep(480, 0.06);
+  showMessage(state.flashlight ? 'Taschenlampe AN' : 'Taschenlampe AUS');
+});
+bindTouch('btn-act', () => { if (!gamePaused) handleInteract(); });
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'a') { keys.left = true; player.facing = -1; }
+  if (e.key === 'ArrowRight' || e.key === 'd') { keys.right = true; player.facing = 1; }
+  if ((e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') && player.grounded) { player.vy = player.jumpPower; player.grounded = false; }
+  if (e.key === 'f') { state.flashlight = !state.flashlight; }
+  if (e.key === 'e') { handleInteract(); }
+});
+window.addEventListener('keyup', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+  if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+});
+
+function showMessage(text) {
+  const box = document.getElementById('msg-box');
+  box.textContent = text;
+  box.style.opacity = 1;
+  clearTimeout(box.timer);
+  box.timer = setTimeout(() => { box.style.opacity = 0; }, 3000);
+}
+
+// --- INTERACTIONS & MODALS ---
+function handleInteract() {
+  for (const obj of interactables) {
+    if (Math.abs((player.x + player.w/2) - (obj.x + obj.w/2)) < 75 && Math.abs(player.y - obj.y) < 85) {
+      if (obj.id === 'terminal') {
+        updateModalUI();
+        document.getElementById('base-modal').style.display = 'flex';
+      } else if (obj.id === 'generator') {
+        if (state.generatorFixed) {
+          showMessage('Notstrom-Generator läuft bereits.');
+        } else if (state.fuse > 0) {
+          state.fuse--;
+          state.generatorFixed = true;
+          saveGame();
+          playBeep(320, 0.3);
+          showMessage('Notstrom aktiviert! Tunnelbeleuchtung deutlich heller.');
+        } else {
+          showMessage('Benötigt 1x Sicherung (🔌) zur Reparatur.');
+        }
+      } else if (obj.id === 'metro_door') {
+        if (state.metroUnlocked) {
+          showMessage('Metro-Schott ist bereits entriegelt.');
+        } else {
+          openPuzzle('metro', '🚇 Metro-Schott (Sektor 02)', 'Hinweis: Rote Warnlampen (4), Tunnel-Linie (7), tiefste Ebene (2).', '472');
+        }
+      } else if (obj.id === 'water_pump') {
+        if (state.pumpFixed) {
+          showMessage('Wasserpumpe läuft! Das Pumpwerk ist trockengelegt.');
+        } else if (state.fuse > 0) {
+          state.fuse--;
+          state.pumpFixed = true;
+          saveGame();
+          playBeep(340, 0.3);
+          showMessage('Hauptpumpe aktiviert! Zugang zum Tiefen-Labor frei.');
+        } else {
+          showMessage('Pumpe defekt! Benötigt 1x Sicherung (🔌).');
+        }
+      } else if (obj.id === 'reactor_door') {
+        if (state.reactorUnlocked) {
+          showMessage('Labor-Tresor ist bereits offen.');
+        } else {
+          openPuzzle('reactor', '☢️ Labor-Tresor (Sektor 04)', 'Hinweis an der Konsole: Sektor-Nummer (8), Kühlstufe (5), Reaktorkern (3).', '853');
+        }
+      } else if (obj.id === 'reactor_core') {
+        playBeep(580, 0.5);
+        saveGame();
+        showMessage('🎉 GEOTHERMIE-REAKTOR AKTIVIERT! Dein Bunker ist dauerhaft mit Energie versorgt!');
+      }
+    }
+  }
+}
+
+function openPuzzle(type, title, desc, targetCode) {
+  activePuzzle = { type, targetCode };
+  codeInput = '';
+  document.getElementById('puzzle-title').textContent = title;
+  document.getElementById('puzzle-desc').textContent = desc;
+  document.getElementById('code-display').textContent = '---';
+  document.getElementById('puzzle-modal').style.display = 'flex';
+}
+
+function closeModals() {
+  document.getElementById('base-modal').style.display = 'none';
+  document.getElementById('puzzle-modal').style.display = 'none';
+}
+
+function updateModalUI() {
+  document.getElementById('lvl-o2').textContent = state.o2Level;
+  document.getElementById('lvl-bat').textContent = state.batLevel;
+  document.getElementById('upg-o2').disabled = !(state.scrap >= 3 && state.food >= 1);
+  document.getElementById('upg-bat').disabled = !(state.scrap >= 3 && state.fuse >= 1);
+  document.getElementById('refill-btn').disabled = !(state.food >= 1);
+}
+
+document.getElementById('upg-o2').addEventListener('click', () => {
+  if (state.scrap >= 3 && state.food >= 1) {
+    state.scrap -= 3; state.food -= 1; state.o2Level++;
+    saveGame(); playBeep(520, 0.2); updateModalUI(); showMessage('O₂-Filter verbessert!');
+  }
+});
+document.getElementById('upg-bat').addEventListener('click', () => {
+  if (state.scrap >= 3 && state.fuse >= 1) {
+    state.scrap -= 3; state.fuse -= 1; state.batLevel++;
+    saveGame(); playBeep(520, 0.2); updateModalUI(); showMessage('Akku-Kapazität erweitert!');
+  }
+});
+document.getElementById('refill-btn').addEventListener('click', () => {
+  if (state.food >= 1) {
+    state.food -= 1; state.o2 = 100; state.battery = 100;
+    saveGame(); playBeep(440, 0.2); updateModalUI(); showMessage('Sauerstoff & Batterie aufgefüllt.');
+  }
+});
+
+const keypad = document.getElementById('keypad');
+['1','2','3','4','5','6','7','8','9','C','0','OK'].forEach(key => {
+  const btn = document.createElement('button');
+  btn.className = 'key-btn';
+  btn.textContent = key;
+  btn.addEventListener('click', () => {
+    playBeep(360, 0.05);
+    if (key === 'C') codeInput = '';
+    else if (key === 'OK' && activePuzzle) {
+      if (codeInput === activePuzzle.targetCode) {
+        if (activePuzzle.type === 'metro') state.metroUnlocked = true;
+        if (activePuzzle.type === 'reactor') state.reactorUnlocked = true;
+        saveGame();
+        closeModals();
+        playBeep(620, 0.35);
+        showMessage('ZUGANG GEWÄHRT: Sicherheitsschott entriegelt!');
+      } else {
+        codeInput = '';
+        playBeep(130, 0.25, 'sawtooth');
+        showMessage('Falscher Code! Hinweis beachten.');
+      }
+    } else if (codeInput.length < 3 && key !== 'OK') {
+      codeInput += key;
+    }
+    document.getElementById('code-display').textContent = codeInput.padEnd(3, '-');
+  });
+  keypad.appendChild(btn);
+});
+
+setInterval(() => { if (!gamePaused) saveGame(); }, 10000);
+
+// --- PHYSICS & LOOP ---
+function update() {
+  if (gamePaused) return;
+
+  if (keys.left) player.vx = -player.speed;
+  else if (keys.right) player.vx = player.speed;
+  else player.vx *= 0.75;
+
+  player.vy += 0.52;
+  player.x += player.vx;
+  checkCollisions(true);
+
+  player.y += player.vy;
+  player.grounded = false;
+  checkCollisions(false);
+
+  const banner = document.getElementById('sector-banner');
+  if (player.x < 1180) banner.textContent = 'SEKTOR 01: WOHN-BUNKER (SICHERE ZONE)';
+  else if (player.x < 2450) banner.textContent = 'SEKTOR 02: VERLASSENE METROTUNNEL';
+  else if (player.x < 3650) banner.textContent = 'SEKTOR 03: ÜBERFLUTETES PUMPWERK';
+  else banner.textContent = 'SEKTOR 04: GEHEIMES TIEFEN-LABOR';
+
+  if (player.x > 260) {
+    state.o2 = Math.max(0, state.o2 - (0.011 / state.o2Level));
+  } else {
+    state.o2 = Math.min(100, state.o2 + 0.25);
+  }
+  if (state.flashlight) {
+    state.battery = Math.max(0, state.battery - (0.016 / state.batLevel));
+    if (state.battery <= 0) state.flashlight = false;
+  }
+
+  if (state.o2 <= 0) {
+    showMessage('Sauerstoffmangel! Notfall-Rückzug zum Bunker...');
+    player.x = 120; player.y = 300; state.o2 = 75;
+    saveGame();
+  }
+
+  for (const item of lootItems) {
+    if (!state.collectedLoot.includes(item.id) && Math.abs(player.x - item.x) < 34 && Math.abs(player.y - item.y) < 50) {
+      state.collectedLoot.push(item.id);
+      state[item.type]++;
+      saveGame();
+      playBeep(520, 0.12);
+      const names = { scrap: 'Metallschrott ⚙️', food: 'Konserve 🥫', fuse: 'Sicherung 🔌' };
+      showMessage(`Gefunden: ${names[item.type]}`);
+    }
+  }
+
+  document.getElementById('o2-bar').style.width = state.o2 + '%';
+  document.getElementById('bat-bar').style.width = state.battery + '%';
+  document.getElementById('res-scrap').textContent = state.scrap;
+  document.getElementById('res-food').textContent = state.food;
+  document.getElementById('res-fuse').textContent = state.fuse;
+}
+
+function checkCollisions(horizontal) {
+  const allSolids = [...platforms];
+  if (!state.metroUnlocked) {
+    allSolids.push({ x: 1180, y: 300, w: 35, h: 120 });
+  }
+  if (!state.reactorUnlocked) {
+    allSolids.push({ x: 3650, y: 300, w: 35, h: 120 });
+  }
+  for (const p of allSolids) {
+    if (player.x < p.x + p.w && player.x + player.w > p.x &&
+        player.y < p.y + p.h && player.y + player.h > p.y) {
+      if (horizontal) {
+        if (player.vx > 0) player.x = p.x - player.w;
+        else if (player.vx < 0) player.x = p.x + p.w;
+      } else {
+        if (player.vy > 0) { player.y = p.y - player.h; player.vy = 0; player.grounded = true; }
+        else if (player.vy < 0) { player.y = p.y + p.h; player.vy = 0; }
+      }
+    }
+  }
+}
+
+function draw() {
+  ctx.fillStyle = '#141b24';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const camX = Math.max(0, Math.min(WORLD_WIDTH - canvas.width, player.x - canvas.width * 0.35));
+  const camY = Math.max(0, Math.min(560 - canvas.height, player.y - canvas.height * 0.45));
+
+  ctx.save();
+  ctx.translate(-camX, -camY);
+
+  for (let x = 80; x < WORLD_WIDTH - 80; x += 220) {
+    ctx.fillStyle = x < 1180 ? '#1e2733' : (x < 2450 ? '#1b2430' : (x < 3650 ? '#182633' : '#202636'));
+    ctx.fillRect(x, 60, 30, 360);
+
+    ctx.fillStyle = state.generatorFixed ? '#38bdf8' : '#f59e0b';
+    ctx.fillRect(x + 6, 62, 18, 6);
+
+    if (x < 1000) {
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(x + 11, 95, 8, 8);
+    }
+  }
+
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(1420, 115, 220, 42);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.fillText('METRO LINIE 7 // SEKTOR 02', 1432, 141);
+
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(2680, 115, 230, 42);
+  ctx.fillStyle = '#7dd3fc';
+  ctx.fillText('PUMPWERK // SEKTOR 03', 2696, 141);
+
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(3920, 115, 240, 42);
+  ctx.fillStyle = '#fde047';
+  ctx.fillText('TIEFEN-LABOR // SEKTOR 04', 3934, 141);
+
+  if (!state.pumpFixed) {
+    ctx.fillStyle = 'rgba(14, 165, 233, 0.28)';
+    ctx.fillRect(2450, 360, 1200, 60);
+  }
+
+  for (const p of platforms) {
+    if (p.type === 'concrete') ctx.fillStyle = '#334155';
+    else if (p.type === 'metro') ctx.fillStyle = '#3b4d63';
+    else if (p.type === 'lab') ctx.fillStyle = '#475569';
+    else ctx.fillStyle = '#4b5563';
+
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(p.x, p.y, p.w, p.h);
+  }
+
+  for (const obj of interactables) {
+    if (obj.id === 'metro_door' && state.metroUnlocked) continue;
+    if (obj.id === 'reactor_door' && state.reactorUnlocked) continue;
+
+    if (obj.id === 'terminal') ctx.fillStyle = '#0ea5e9';
+    else if (obj.id === 'generator') ctx.fillStyle = state.generatorFixed ? '#22c55e' : '#eab308';
+    else if (obj.id === 'water_pump') ctx.fillStyle = state.pumpFixed ? '#22c55e' : '#f97316';
+    else if (obj.id === 'reactor_core') ctx.fillStyle = '#a855f7';
+    else ctx.fillStyle = '#dc2626';
+
+    ctx.fillRect(obj.x, obj.y, obj.w, obj.h);
+    ctx.strokeStyle = '#f8fafc';
+    ctx.strokeRect(obj.x, obj.y, obj.w, obj.h);
+
+    if (Math.abs((player.x + player.w/2) - (obj.x + obj.w/2)) < 85) {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(obj.label, obj.x - 35, obj.y - 12);
+    }
+  }
+
+  for (const item of lootItems) {
+    if (state.collectedLoot.includes(item.id)) continue;
+    ctx.fillStyle = item.type === 'scrap' ? '#cbd5e1' : (item.type === 'food' ? '#fb923c' : '#facc15');
+    ctx.beginPath();
+    ctx.arc(item.x + 8, item.y + 8, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#64748b';
+  ctx.fillRect(player.x + 4, player.y + 14, 18, 24);
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(player.x + 5, player.y + 38, 6, 14);
+  ctx.fillRect(player.x + 15, player.y + 38, 6, 14);
+  ctx.fillStyle = '#94a3b8';
+  ctx.beginPath();
+  ctx.arc(player.x + 13, player.y + 9, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(player.facing === 1 ? player.x + 14 : player.x + 6, player.y + 6, 6, 5);
+
+  ctx.restore();
+
+  const screenPX = player.x - camX + player.w / 2;
+  const screenPY = player.y - camY + 16;
+
+  const darkCanvas = document.createElement('canvas');
+  darkCanvas.width = canvas.width;
+  darkCanvas.height = canvas.height;
+  const dCtx = darkCanvas.getContext('2d');
+
+  dCtx.fillStyle = state.generatorFixed ? 'rgba(8, 12, 18, 0.22)' : 'rgba(8, 12, 18, 0.42)';
+  dCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+  dCtx.globalCompositeOperation = 'destination-out';
+  const ambGrad = dCtx.createRadialGradient(screenPX, screenPY, 20, screenPX, screenPY, 195);
+  ambGrad.addColorStop(0, 'rgba(0,0,0,0.95)');
+  ambGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  dCtx.fillStyle = ambGrad;
+  dCtx.beginPath();
+  dCtx.arc(screenPX, screenPY, 195, 0, Math.PI * 2);
+  dCtx.fill();
+
+  if (state.flashlight && state.battery > 0) {
+    const dir = player.facing;
+    const coneLen = 420;
+    const coneGrad = dCtx.createRadialGradient(screenPX, screenPY, 15, screenPX + dir * 200, screenPY, coneLen);
+    coneGrad.addColorStop(0, 'rgba(0,0,0,1)');
+    coneGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    dCtx.fillStyle = coneGrad;
+    dCtx.beginPath();
+    dCtx.moveTo(screenPX, screenPY);
+    dCtx.lineTo(screenPX + dir * coneLen, screenPY - 160);
+    dCtx.lineTo(screenPX + dir * coneLen, screenPY + 160);
+    dCtx.closePath();
+    dCtx.fill();
+  }
+
+  ctx.drawImage(darkCanvas, 0, 0);
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
