@@ -61,6 +61,16 @@ export default function App() {
     setSaveSnapshot(engine.getSave());
     engine.start();
 
+    // Handle PWA manifest shortcut deep links
+    const action = new URLSearchParams(window.location.search).get('action');
+    if (action === 'play') {
+      engine.startGame();
+      window.history.replaceState({}, '', '/');
+    } else if (action === 'levels') {
+      engine.openLevelSelect();
+      window.history.replaceState({}, '', '/');
+    }
+
     const handleResize = () => engine.resize();
     const handleFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
 

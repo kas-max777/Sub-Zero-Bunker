@@ -1,8 +1,9 @@
-const CACHE_NAME = 'bunker-survival-v5';
+const CACHE_NAME = 'bunker-survival-v6';
 const CORE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/icon-144.png',
   '/icon-192.png',
   '/icon-512.png',
   '/icon-maskable-512.png',
