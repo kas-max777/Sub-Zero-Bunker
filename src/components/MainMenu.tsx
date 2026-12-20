@@ -61,7 +61,7 @@ export function MainMenu({
         {/* Header with official icon */}
         <div className="flex items-center gap-4 mb-5">
           <img
-            src="/icon-192.png"
+            src="./icon-192.png"
             alt="Sub-Zero Bunker Logo"
             className="w-14 h-14 rounded-xl shrink-0 border border-sky-500/40"
           />

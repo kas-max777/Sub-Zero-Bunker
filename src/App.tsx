@@ -36,9 +36,9 @@ export default function App() {
       ('ontouchstart' in window || navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches);
     setIsTouchDevice(touch);
 
-    // Register service worker safely
+    // Register service worker safely (relative path works on GitHub Pages subpaths)
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
     }
 
     const canvas = canvasRef.current;
@@ -65,10 +65,10 @@ export default function App() {
     const action = new URLSearchParams(window.location.search).get('action');
     if (action === 'play') {
       engine.startGame();
-      window.history.replaceState({}, '', '/');
+      window.history.replaceState({}, '', window.location.pathname);
     } else if (action === 'levels') {
       engine.openLevelSelect();
-      window.history.replaceState({}, '', '/');
+      window.history.replaceState({}, '', window.location.pathname);
     }
 
     const handleResize = () => engine.resize();

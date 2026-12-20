@@ -1,13 +1,13 @@
-const CACHE_NAME = 'bunker-survival-v6';
+const CACHE_NAME = 'bunker-survival-v7';
 const CORE_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/icon-144.png',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/icon-maskable-512.png',
-  '/apple-touch-icon.png'
+  './',
+  './index.html',
+  './manifest.json',
+  './icon-144.png',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-512.png',
+  './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -45,13 +45,13 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(() =>
-          caches.match(event.request).then((r) => r || caches.match('/index.html') || caches.match('/'))
+          caches.match(event.request).then((r) => r || caches.match('./index.html') || caches.match('./'))
         )
     );
     return;
   }
 
-  // Cache-first for static assets, updating cache in background when missing
+  // Cache-first for static assets
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
