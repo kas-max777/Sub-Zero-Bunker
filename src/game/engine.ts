@@ -17,7 +17,7 @@ import {
 } from './types';
 
 export interface EngineCallbacks {
-  onHudUpdate: (snapshot: HudSnapshot) => void;
+  onHudUpdate: (snapshot: HudSnapshot, save: SaveState) => void;
   onOpenTerminal: () => void;
   onOpenPuzzle: (puzzle: ActivePuzzle) => void;
 }
@@ -1508,48 +1508,51 @@ export class BunkerGameEngine {
     const lootCollected = this.level.loot.filter((l) => l.collected).length;
     const progressRatio = Math.max(0, Math.min(1, (this.player.x - this.level.spawnX) / Math.max(1, this.level.worldWidth - 320)));
 
-    this.callbacks.onHudUpdate({
-      screen: this.screen,
-      levelNumber: this.level.number,
-      totalLevels: TOTAL_LEVELS,
-      levelName: this.level.name,
-      sectorId: this.level.sector.id,
-      sectorName: this.level.sector.shortName,
-      sectorAccent: this.level.sector.accent,
-      isCritical: this.level.isCritical,
-      isBoss: this.level.isBoss,
-      hp: Math.round(this.save.hp),
-      maxHp: this.getMaxHp(),
-      o2: Math.round(this.save.o2),
-      battery: Math.round(this.save.battery),
-      stamina: Math.round(this.player.stamina),
-      flashlight: this.player.flashlight,
-      scrap: this.save.scrap,
-      food: this.save.food,
-      fuse: this.save.fuse,
-      medkit: this.save.medkit,
-      keycard: this.save.keycard,
-      o2Level: this.save.o2Level,
-      batLevel: this.save.batLevel,
-      armorLevel: this.save.armorLevel,
-      suitLevel: this.save.suitLevel,
-      emergencyActive: this.emergencyActive,
-      emergencyType: this.level.emergencyType,
-      emergencyLabel: this.level.emergencyLabel,
-      emergencyTimer: this.emergencyTimer,
-      emergencyResolved: this.emergencyResolved,
-      levelTimer: this.levelTimer,
-      blackoutActive: this.blackoutActive,
-      objectiveHint: this.level.objectiveHint,
-      message: this.message,
-      nearPrompt: this.nearPrompt,
-      progressRatio,
-      lootCollected,
-      lootTotal: this.level.loot.length,
-      elapsedSeconds: Math.round(this.elapsedSeconds),
-      hitsTaken: this.hitsTaken,
-      gameOverReason: this.gameOverReason,
-    });
+    this.callbacks.onHudUpdate(
+      {
+        screen: this.screen,
+        levelNumber: this.level.number,
+        totalLevels: TOTAL_LEVELS,
+        levelName: this.level.name,
+        sectorId: this.level.sector.id,
+        sectorName: this.level.sector.shortName,
+        sectorAccent: this.level.sector.accent,
+        isCritical: this.level.isCritical,
+        isBoss: this.level.isBoss,
+        hp: Math.round(this.save.hp),
+        maxHp: this.getMaxHp(),
+        o2: Math.round(this.save.o2),
+        battery: Math.round(this.save.battery),
+        stamina: Math.round(this.player.stamina),
+        flashlight: this.player.flashlight,
+        scrap: this.save.scrap,
+        food: this.save.food,
+        fuse: this.save.fuse,
+        medkit: this.save.medkit,
+        keycard: this.save.keycard,
+        o2Level: this.save.o2Level,
+        batLevel: this.save.batLevel,
+        armorLevel: this.save.armorLevel,
+        suitLevel: this.save.suitLevel,
+        emergencyActive: this.emergencyActive,
+        emergencyType: this.level.emergencyType,
+        emergencyLabel: this.level.emergencyLabel,
+        emergencyTimer: this.emergencyTimer,
+        emergencyResolved: this.emergencyResolved,
+        levelTimer: this.levelTimer,
+        blackoutActive: this.blackoutActive,
+        objectiveHint: this.level.objectiveHint,
+        message: this.message,
+        nearPrompt: this.nearPrompt,
+        progressRatio,
+        lootCollected,
+        lootTotal: this.level.loot.length,
+        elapsedSeconds: Math.round(this.elapsedSeconds),
+        hitsTaken: this.hitsTaken,
+        gameOverReason: this.gameOverReason,
+      },
+      { ...this.save }
+    );
   }
 
   // ========== ATMOSPHERIC RENDERER ==========

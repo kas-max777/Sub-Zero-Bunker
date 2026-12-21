@@ -59,12 +59,12 @@ export default function App() {
     let engine: BunkerGameEngine;
     try {
       engine = new BunkerGameEngine(canvas, {
-        onHudUpdate: (snapshot) => {
+        onHudUpdate: (snapshot, save) => {
           setHud(snapshot);
-          setSaveSnapshot(engine.getSave());
+          setSaveSnapshot(save);
         },
         onOpenTerminal: () => {
-          setSaveSnapshot(engine.getSave());
+          if (engineRef.current) setSaveSnapshot(engineRef.current.getSave());
           setShowTerminal(true);
         },
         onOpenPuzzle: (puzzle) => {
