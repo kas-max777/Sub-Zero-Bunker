@@ -167,13 +167,16 @@ export class BunkerGameEngine {
     if (this.rafId !== null) return;
     this.lastTime = performance.now();
     const tick = (now: number) => {
-      const rawDt = (now - this.lastTime) / 1000;
-      this.lastTime = now;
-      const dt = Math.min(0.05, Math.max(0.001, rawDt));
+      try {
+        const rawDt = (now - this.lastTime) / 1000;
+        this.lastTime = now;
+        const dt = Number.isFinite(rawDt) ? Math.min(0.05, Math.max(0.001, rawDt)) : 0.016;
 
-      this.update(dt);
-      this.render();
-
+        this.update(dt);
+        this.render();
+      } catch (err) {
+        console.error('Bunker frame error:', err);
+      }
       this.rafId = window.requestAnimationFrame(tick);
     };
     this.rafId = window.requestAnimationFrame(tick);
@@ -189,10 +192,16 @@ export class BunkerGameEngine {
   }
 
   resize(): void {
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
     const rect = this.canvas.parentElement?.getBoundingClientRect();
-    const w = Math.max(320, Math.round(rect?.width || window.innerWidth));
-    const h = Math.max(320, Math.round(rect?.height || window.innerHeight));
+    const w = Math.max(
+      320,
+      Math.round(rect?.width || window.innerWidth || document.documentElement.clientWidth || 360)
+    );
+    const h = Math.max(
+      320,
+      Math.round(rect?.height || window.innerHeight || document.documentElement.clientHeight || 640)
+    );
     this.viewW = w;
     this.viewH = h;
     this.canvas.width = Math.round(w * this.dpr);
@@ -2097,6 +2106,9 @@ export class BunkerGameEngine {
     const dCtx = this.darkCtx;
     const w = this.viewW;
     const h = this.viewH;
+    if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0 || !Number.isFinite(zoom) || zoom <= 0) {
+      return;
+    }
 
     dCtx.globalCompositeOperation = 'source-over';
     dCtx.clearRect(0, 0, w, h);
@@ -2107,6 +2119,10 @@ export class BunkerGameEngine {
 
     const screenPX = (this.player.x + this.player.w * 0.5 - this.camX) * zoom;
     const screenPY = (this.player.y + 18 - this.camY) * zoom + offsetY;
+    if (!Number.isFinite(screenPX) || !Number.isFinite(screenPY)) {
+      ctx.drawImage(this.darkCanvas, 0, 0);
+      return;
+    }
 
     dCtx.globalCompositeOperation = 'destination-out';
 

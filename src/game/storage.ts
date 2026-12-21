@@ -3,6 +3,18 @@ import { DifficultyMode, SaveState, TOTAL_LEVELS } from './types';
 const SAVE_KEY = 'subzero_bunker_save_v4';
 const LEGACY_SAVE_KEY = 'subzero_bunker_save_v3';
 
+function safeInt(val: unknown, fallback: number, min: number, max: number): number {
+  const n = typeof val === 'number' ? val : Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
+
+function safeFloat(val: unknown, fallback: number, min: number, max: number): number {
+  const n = typeof val === 'number' ? val : Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
 export function createDefaultSave(): SaveState {
   return {
     version: 4,
@@ -33,45 +45,68 @@ export function createDefaultSave(): SaveState {
 export function loadSave(): SaveState {
   const base = createDefaultSave();
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = window.localStorage.getItem(SAVE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<SaveState>;
-      const clampedCurrent = Math.max(1, Math.min(TOTAL_LEVELS, parsed.currentLevel ?? 1));
-      const clampedHighest = Math.max(
-        clampedCurrent,
-        Math.min(TOTAL_LEVELS, parsed.highestUnlockedLevel ?? 1)
-      );
-      return {
-        ...base,
-        ...parsed,
-        version: 4,
-        currentLevel: clampedCurrent,
-        highestUnlockedLevel: clampedHighest,
-        completedLevels: Array.isArray(parsed.completedLevels) ? parsed.completedLevels : [],
-        difficulty: isValidDifficulty(parsed.difficulty) ? parsed.difficulty : 'normal',
-      };
+      const parsed = JSON.parse(raw) as Partial<SaveState> | null;
+      if (parsed && typeof parsed === 'object') {
+        const currentLevel = safeInt(parsed.currentLevel, 1, 1, TOTAL_LEVELS);
+        const highestUnlockedLevel = Math.max(
+          currentLevel,
+          safeInt(parsed.highestUnlockedLevel, 1, 1, TOTAL_LEVELS)
+        );
+        const completedLevels = Array.isArray(parsed.completedLevels)
+          ? parsed.completedLevels.filter((x): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 1 && x <= TOTAL_LEVELS)
+          : [];
+        return {
+          ...base,
+          version: 4,
+          currentLevel,
+          highestUnlockedLevel,
+          completedLevels,
+          freeAccess: Boolean(parsed.freeAccess),
+          hp: safeFloat(parsed.hp, 100, 1, 500),
+          o2: safeFloat(parsed.o2, 100, 0, 100),
+          battery: safeFloat(parsed.battery, 100, 0, 100),
+          scrap: safeInt(parsed.scrap, 3, 0, 9999),
+          food: safeInt(parsed.food, 2, 0, 9999),
+          fuse: safeInt(parsed.fuse, 1, 0, 9999),
+          medkit: safeInt(parsed.medkit, 1, 0, 999),
+          keycard: safeInt(parsed.keycard, 0, 0, 999),
+          o2Level: safeInt(parsed.o2Level, 1, 1, 50),
+          batLevel: safeInt(parsed.batLevel, 1, 1, 50),
+          armorLevel: safeInt(parsed.armorLevel, 1, 1, 50),
+          suitLevel: safeInt(parsed.suitLevel, 1, 1, 50),
+          totalDeaths: safeInt(parsed.totalDeaths, 0, 0, 999999),
+          totalEmergenciesSurvived: safeInt(parsed.totalEmergenciesSurvived, 0, 0, 999999),
+          audioEnabled: typeof parsed.audioEnabled === 'boolean' ? parsed.audioEnabled : true,
+          difficulty: isValidDifficulty(parsed.difficulty) ? parsed.difficulty : 'normal',
+          showTouchControls: typeof parsed.showTouchControls === 'boolean' ? parsed.showTouchControls : null,
+        };
+      }
     }
 
     // Attempt migration from legacy v3 save
-    const legacyRaw = localStorage.getItem(LEGACY_SAVE_KEY);
+    const legacyRaw = window.localStorage.getItem(LEGACY_SAVE_KEY);
     if (legacyRaw) {
       const legacy = JSON.parse(legacyRaw);
-      const unlockedCount =
-        (legacy.metroUnlocked ? 1 : 0) +
-        (legacy.pumpFixed ? 1 : 0) +
-        (legacy.reactorUnlocked ? 1 : 0);
-      return {
-        ...base,
-        scrap: typeof legacy.scrap === 'number' ? Math.max(3, legacy.scrap) : 3,
-        food: typeof legacy.food === 'number' ? Math.max(2, legacy.food) : 2,
-        fuse: typeof legacy.fuse === 'number' ? Math.max(1, legacy.fuse) : 1,
-        o2Level: typeof legacy.o2Level === 'number' ? legacy.o2Level : 1,
-        batLevel: typeof legacy.batLevel === 'number' ? legacy.batLevel : 1,
-        highestUnlockedLevel: Math.max(1, 1 + unlockedCount),
-      };
+      if (legacy && typeof legacy === 'object') {
+        const unlockedCount =
+          (legacy.metroUnlocked ? 1 : 0) +
+          (legacy.pumpFixed ? 1 : 0) +
+          (legacy.reactorUnlocked ? 1 : 0);
+        return {
+          ...base,
+          scrap: safeInt(legacy.scrap, 3, 3, 9999),
+          food: safeInt(legacy.food, 2, 2, 9999),
+          fuse: safeInt(legacy.fuse, 1, 1, 9999),
+          o2Level: safeInt(legacy.o2Level, 1, 1, 50),
+          batLevel: safeInt(legacy.batLevel, 1, 1, 50),
+          highestUnlockedLevel: Math.max(1, 1 + unlockedCount),
+        };
+      }
     }
   } catch {
-    // Ignore storage read errors
+    // Ignore storage read errors / restricted webviews
   }
   return base;
 }
@@ -82,15 +117,15 @@ function isValidDifficulty(d: unknown): d is DifficultyMode {
 
 export function persistSave(save: SaveState): void {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    window.localStorage.setItem(SAVE_KEY, JSON.stringify(save));
   } catch {
-    // Ignore quota errors
+    // Ignore quota / security errors
   }
 }
 
 export function clearSave(): SaveState {
   try {
-    localStorage.removeItem(SAVE_KEY);
+    window.localStorage.removeItem(SAVE_KEY);
   } catch {
     // Ignore errors
   }

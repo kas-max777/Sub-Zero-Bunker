@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bunker-survival-v7';
+const CACHE_NAME = 'bunker-survival-v8';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,7 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      Promise.allSettled(CORE_ASSETS.map((url) => cache.add(url)))
+      Promise.allSettled(CORE_ASSETS.map((url) => cache.add(new Request(url, { cache: 'reload' }))))
     )
   );
 });
@@ -33,10 +33,17 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML navigation with offline fallback to cached app shell
-  if (event.request.mode === 'navigate') {
+  // Always prefer fresh network for HTML navigation & JS/CSS bundles to prevent black screen from stale HTML/hash mismatch
+  const isCodeOrPage =
+    event.request.mode === 'navigate' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.css') ||
+    url.pathname.endsWith('manifest.json');
+
+  if (isCodeOrPage) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-store' })
         .then((res) => {
           if (res && res.status === 200) {
             const clone = res.clone();
@@ -45,13 +52,15 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(() =>
-          caches.match(event.request).then((r) => r || caches.match('./index.html') || caches.match('./'))
+          caches.match(event.request).then((r) =>
+            r || (event.request.mode === 'navigate' ? caches.match('./index.html').then((x) => x || caches.match('./')) : undefined)
+          )
         )
     );
     return;
   }
 
-  // Cache-first for static assets
+  // Cache-first for static images/icons
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;

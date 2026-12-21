@@ -8,16 +8,13 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["fullscreen", "standalone"],
+  "display_override": ["standalone", "fullscreen"],
   "orientation": "any",
   "background_color": "#0c1018",
   "theme_color": "#0c1018",
   "categories": ["games", "action", "adventure"],
   "prefer_related_applications": false,
   "related_applications": [],
-  "launch_handler": {
-    "client_mode": "focus-existing"
-  },
   "icons": [
     {
       "src": "./icon-144.png",

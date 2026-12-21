@@ -60,7 +60,10 @@ export function Hud({
   return (
     <>
       {/* TOP HUD */}
-      <div className="fixed top-0 inset-x-0 z-20 pointer-events-none px-3 pt-3 sm:px-4 sm:pt-4 flex flex-col gap-2">
+      <div
+        className="fixed top-0 inset-x-0 z-20 pointer-events-none px-3 sm:px-4 flex flex-col gap-2"
+        style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}
+      >
         <div className="flex flex-wrap items-start justify-between gap-2">
           {/* Vital bars */}
           <div className="pointer-events-auto flex flex-wrap items-center gap-3 bg-[#0d131d]/90 border border-slate-700/80 rounded-xl px-3 py-2 shadow-lg">
@@ -203,7 +206,14 @@ export function Hud({
 
       {/* TOUCH CONTROLS (Mobile / Tablet / Toggled) */}
       {showTouch && (
-        <div className="fixed bottom-5 inset-x-4 z-30 flex items-end justify-between pointer-events-none select-none">
+        <div
+          className="fixed bottom-0 inset-x-0 z-30 flex items-end justify-between pointer-events-none select-none"
+          style={{
+            paddingBottom: 'max(20px, env(safe-area-inset-bottom))',
+            paddingLeft: 'max(18px, env(safe-area-inset-left))',
+            paddingRight: 'max(18px, env(safe-area-inset-right))',
+          }}
+        >
           {/* Left movement group */}
           <div className="flex items-center gap-2.5 pointer-events-auto">
             <button

@@ -23,6 +23,7 @@ export default function App() {
   const [activePuzzle, setActivePuzzle] = useState<ActivePuzzle | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [initError, setInitError] = useState<string | null>(null);
 
   const syncSave = useCallback(() => {
     if (engineRef.current) {
@@ -31,55 +32,85 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const touch =
-      typeof window !== 'undefined' &&
-      ('ontouchstart' in window || navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches);
-    setIsTouchDevice(touch);
+    try {
+      const touch =
+        typeof window !== 'undefined' &&
+        ('ontouchstart' in window ||
+          navigator.maxTouchPoints > 0 ||
+          (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches));
+      setIsTouchDevice(touch);
+    } catch {
+      setIsTouchDevice(true);
+    }
 
-    // Register service worker safely (relative path works on GitHub Pages subpaths)
+    // Register service worker safely after load (relative path works on GitHub Pages subpaths)
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      window.setTimeout(() => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      }, 300);
     }
 
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) {
+      setInitError('Canvas-Element nicht gefunden.');
+      return;
+    }
 
-    const engine = new BunkerGameEngine(canvas, {
-      onHudUpdate: (snapshot) => {
-        setHud(snapshot);
-        setSaveSnapshot(engine.getSave());
-      },
-      onOpenTerminal: () => {
-        setSaveSnapshot(engine.getSave());
-        setShowTerminal(true);
-      },
-      onOpenPuzzle: (puzzle) => {
-        setActivePuzzle(puzzle);
-      },
-    });
+    let engine: BunkerGameEngine;
+    try {
+      engine = new BunkerGameEngine(canvas, {
+        onHudUpdate: (snapshot) => {
+          setHud(snapshot);
+          setSaveSnapshot(engine.getSave());
+        },
+        onOpenTerminal: () => {
+          setSaveSnapshot(engine.getSave());
+          setShowTerminal(true);
+        },
+        onOpenPuzzle: (puzzle) => {
+          setActivePuzzle(puzzle);
+        },
+      });
+    } catch (err) {
+      setInitError(err instanceof Error ? err.message : 'Spiel konnte nicht gestartet werden.');
+      return;
+    }
+
     engineRef.current = engine;
     setSaveSnapshot(engine.getSave());
     engine.start();
 
     // Handle PWA manifest shortcut deep links
-    const action = new URLSearchParams(window.location.search).get('action');
-    if (action === 'play') {
-      engine.startGame();
-      window.history.replaceState({}, '', window.location.pathname);
-    } else if (action === 'levels') {
-      engine.openLevelSelect();
-      window.history.replaceState({}, '', window.location.pathname);
+    try {
+      const action = new URLSearchParams(window.location.search).get('action');
+      if (action === 'play') {
+        engine.startGame();
+        window.history.replaceState({}, '', window.location.pathname);
+      } else if (action === 'levels') {
+        engine.openLevelSelect();
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    } catch {
+      // ignore invalid URLs in restricted webviews
     }
 
     const handleResize = () => engine.resize();
+    const handleOrientation = () => window.setTimeout(handleResize, 150);
     const handleFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
 
     window.addEventListener('resize', handleResize);
-    window.addEventListener('orientationchange', () => window.setTimeout(handleResize, 150));
+    window.addEventListener('orientationchange', handleOrientation);
     document.addEventListener('fullscreenchange', handleFsChange);
 
+    // Ensure proper dimensions after Android TWA edge-to-edge layout settles
+    const settleTimer1 = window.setTimeout(handleResize, 120);
+    const settleTimer2 = window.setTimeout(handleResize, 450);
+
     return () => {
+      window.clearTimeout(settleTimer1);
+      window.clearTimeout(settleTimer2);
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleOrientation);
       document.removeEventListener('fullscreenchange', handleFsChange);
       engine.destroy();
       engineRef.current = null;
@@ -167,8 +198,21 @@ export default function App() {
       : isTouchDevice;
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#0b0f16]">
+    <div className="fixed inset-0 w-full h-full overflow-hidden bg-[#0c1018]">
       <canvas ref={canvasRef} className="block w-full h-full" />
+
+      {initError && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0c1018] p-6 text-center">
+          <h2 className="font-display text-2xl font-bold text-slate-100 mb-2">Startfehler</h2>
+          <p className="text-sm text-rose-300 mb-4 max-w-sm">{initError}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="px-5 py-2.5 rounded-xl bg-sky-600 text-white text-sm font-semibold cursor-pointer"
+          >
+            Neu laden
+          </button>
+        </div>
+      )}
 
       {/* Active Gameplay HUD */}
       {hud && saveSnapshot && hud.screen === 'playing' && (
